@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>月次報告書 - 実績記録管理システム</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <header class="bg-blue-600 text-white shadow-lg no-print">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <a href="/" class="text-xl font-bold">実績記録管理</a>
+                <button id="menuButton" class="md:hidden p-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+                <nav class="hidden md:flex space-x-4">
+                    <a href="/" class="nav-link px-3 py-2 rounded hover:bg-blue-700">ホーム</a>
+                    <a href="/static/records/list.html" class="nav-link px-3 py-2 rounded hover:bg-blue-700">支援記録</a>
+                    <a href="/static/reports/monthly.html" class="nav-link px-3 py-2 rounded hover:bg-blue-700 active">月次報告書</a>
+                    <a href="/static/masters/offices.html" class="nav-link px-3 py-2 rounded hover:bg-blue-700">マスタ管理</a>
+                </nav>
+            </div>
+            <nav id="mobileMenu" class="mobile-menu md:hidden pb-4">
+                <a href="/" class="block px-3 py-2 rounded hover:bg-blue-700">ホーム</a>
+                <a href="/static/records/list.html" class="block px-3 py-2 rounded hover:bg-blue-700">支援記録</a>
+                <a href="/static/reports/monthly.html" class="block px-3 py-2 rounded hover:bg-blue-700 bg-blue-700">月次報告書</a>
+                <a href="/static/masters/offices.html" class="block px-3 py-2 rounded hover:bg-blue-700">マスタ管理</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <h1 class="text-2xl font-bold text-gray-800 mb-6">月次支援実績報告書</h1>
+
+        <!-- フィルター -->
+        <div class="card bg-white rounded-lg p-4 mb-6 no-print">
+            <form id="filterForm" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">年月 <span class="text-red-500">*</span></label>
+                    <input type="month" id="filterMonth" required class="w-full px-3 py-2 border rounded">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">支援者</label>
+                    <select id="filterSupporter" class="w-full px-3 py-2 border rounded">
+                        <option value="">すべて</option>
+                    </select>
+                </div>
+                <div class="flex items-end gap-2">
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">表示</button>
+                    <button type="button" id="exportButton" class="border border-green-600 text-green-600 px-4 py-2 rounded hover:bg-green-50">
+                        Excel出力
+                    </button>
+                    <button type="button" onclick="window.print()" class="border px-4 py-2 rounded hover:bg-gray-100">
+                        印刷
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- レポート表示エリア -->
+        <div id="reportContainer" class="card bg-white rounded-lg p-6">
+            <p class="text-gray-500 text-center py-4">年月を選択して「表示」ボタンをクリックしてください</p>
+        </div>
+    </main>
+
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/utils.js"></script>
+    <script>
+        const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
+        // 日付を「mm月dd日(aaa曜日)」形式にフォーマット
+        function formatDateWithWeekday(dateStr) {
+            const date = new Date(dateStr);
+            const month = date.getMonth() + 1;
+            const day = date.getDate();
+            const weekday = WEEKDAYS[date.getDay()];
+            return `${month}月${day}日(${weekday}曜日)`;
+        }
+
+        document.getElementById('menuButton').addEventListener('click', function() {
+            document.getElementById('mobileMenu').classList.toggle('open');
+        });
+
+        async function loadSupporters() {
+            const supporters = await api.get('/supporters');
+            utils.populateSelect(document.getElementById('filterSupporter'), supporters, 'id', 'name', 'すべて');
+        }
+
+        async function loadReport() {
+            const container = document.getElementById('reportContainer');
+            const monthValue = document.getElementById('filterMonth').value;
+            
+            if (!monthValue) {
+                alert('年月を選択してください');
+                return;
+            }
+
+            const [year, month] = monthValue.split('-');
+            const params = {
+                year: parseInt(year),
+                month: parseInt(month)
+            };
+
+            const supporterId = document.getElementById('filterSupporter').value;
+            if (supporterId) params.supporter_id = supporterId;
+
+            utils.showLoading(container);
+
+            try {
+                const data = await api.get('/reports/monthly', params);
+                
+                if (data.items.length === 0) {
+                    container.innerHTML = '<p class="text-gray-500 text-center py-8">該当する支援記録がありません</p>';
+                    return;
+                }
+
+                // 支援者指定時は支援者名を太字で表示
+                const supporterInfo = data.supporter_name 
+                    ? `<p class="text-black font-bold mb-4">支援者: ${utils.escapeHtml(data.supporter_name)}</p>` 
+                    : '';
+                
+                // 支援者指定時は支援者列を非表示
+                const showSupporterColumn = !data.supporter_name;
+                const colCount = showSupporterColumn ? 8 : 7;
+
+                container.innerHTML = `
+                    <div class="mb-6">
+                        <h2 class="text-xl font-bold text-center mb-2">${data.year}年${data.month}月 支援実績報告書</h2>
+                        ${supporterInfo}
+                    </div>
+                    
+                    <div class="table-container">
+                        <table class="data-table w-full text-sm border-collapse">
+                            <thead>
+                                <tr class="bg-gray-100">
+                                    <th class="border px-2 py-2 text-center">No.</th>
+                                    ${showSupporterColumn ? '<th class="border px-2 py-2">支援者氏名</th>' : ''}
+                                    <th class="border px-2 py-2">利用者氏名</th>
+                                    <th class="border px-2 py-2">居住自治体</th>
+                                    <th class="border px-2 py-2 text-center">支援日</th>
+                                    <th class="border px-2 py-2 text-center">開始</th>
+                                    <th class="border px-2 py-2 text-center">終了</th>
+                                    <th class="border px-2 py-2 text-center">支援時間</th>
+                                    <th class="border px-2 py-2">行き先</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.items.map((item, index) => `
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="border px-2 py-2 text-center">${index + 1}</td>
+                                        ${showSupporterColumn ? `<td class="border px-2 py-2">${utils.escapeHtml(item.supporter_name)}</td>` : ''}
+                                        <td class="border px-2 py-2">
+                                            <a href="/static/reports/detail.html?id=${item.id}" class="text-blue-600 hover:underline">
+                                                ${utils.escapeHtml(item.client_name)}
+                                            </a>
+                                        </td>
+                                        <td class="border px-2 py-2">${utils.escapeHtml(item.client_municipality)}</td>
+                                        <td class="border px-2 py-2 text-center">${formatDateWithWeekday(item.support_date)}</td>
+                                        <td class="border px-2 py-2 text-center">${item.start_time}</td>
+                                        <td class="border px-2 py-2 text-center">${item.end_time}</td>
+                                        <td class="border px-2 py-2 text-center">${item.support_duration_formatted}</td>
+                                        <td class="border px-2 py-2">${utils.escapeHtml(item.destination)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-gray-100 font-bold">
+                                    <td colspan="${colCount - 1}" class="border px-2 py-2 text-right">合計</td>
+                                    <td class="border px-2 py-2 text-center">${data.total_duration_formatted}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    
+                    <div class="mt-4 text-sm text-gray-600">
+                        総件数: ${data.total_records}件 / 総支援時間: ${data.total_duration_formatted}
+                    </div>
+                `;
+            } catch (error) {
+                utils.showError(container, error.message);
+            }
+        }
+
+        async function exportReport() {
+            const monthValue = document.getElementById('filterMonth').value;
+            
+            if (!monthValue) {
+                alert('年月を選択してください');
+                return;
+            }
+
+            const [year, month] = monthValue.split('-');
+            const params = {
+                year: parseInt(year),
+                month: parseInt(month)
+            };
+
+            const supporterId = document.getElementById('filterSupporter').value;
+            if (supporterId) params.supporter_id = supporterId;
+
+            try {
+                const supporterName = document.getElementById('filterSupporter').selectedOptions[0].text;
+                const filename = supporterId 
+                    ? `monthly_report_${year}${month}_${supporterName}.xlsx`
+                    : `monthly_report_${year}${month}.xlsx`;
+                
+                await api.download('/reports/monthly/export', params, filename);
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+
+        document.getElementById('filterForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            loadReport();
+        });
+
+        document.getElementById('exportButton').addEventListener('click', exportReport);
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadSupporters();
+            
+            // 今月をデフォルトで設定
+            const now = new Date();
+            document.getElementById('filterMonth').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        });
+    </script>
+</body>
+</html>

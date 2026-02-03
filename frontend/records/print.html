@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>読み込み中...</title>
+    <style>
+        @page { size: A4; margin: 10mm; }
+        body { font-family: sans-serif; font-size: 11pt; margin: 0; padding: 20px; background: white; }
+        .print-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+        .print-table th, .print-table td { border: 1px solid #000; padding: 6px 8px; text-align: left; vertical-align: middle; }
+        .print-table th { background-color: #f5f5f5; font-weight: normal; white-space: nowrap; }
+        .print-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        .print-title { font-size: 16pt; font-weight: bold; }
+        .print-office { font-size: 11pt; }
+        .remarks-section { margin-top: 16px; }
+        .remarks-header { color: #000; font-size: 10pt; margin-bottom: 4px; }
+        .remarks-box { border: 1px solid #000; min-height: 80px; padding: 8px; }
+        .loading { text-align: center; padding: 50px; font-size: 14pt; }
+    </style>
+</head>
+<body>
+    <div id="content">
+        <div class="loading">読み込み中...</div>
+    </div>
+
+    <script>
+        const API_BASE_URL = '/api';
+        const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
+        async function loadRecord() {
+            const params = new URLSearchParams(window.location.search);
+            const recordId = params.get('id');
+            
+            if (!recordId) {
+                document.getElementById('content').innerHTML = '<div class="loading">エラー: 記録IDが指定されていません</div>';
+                return;
+            }
+
+            try {
+                // 支援記録を取得
+                const response = await fetch(`${API_BASE_URL}/support-records/${recordId}`);
+                if (!response.ok) throw new Error('記録が見つかりません');
+                const record = await response.json();
+
+                // マスタデータを取得
+                const [officesRes, supportersRes, clientsRes] = await Promise.all([
+                    fetch(`${API_BASE_URL}/offices`),
+                    fetch(`${API_BASE_URL}/supporters`),
+                    fetch(`${API_BASE_URL}/clients`)
+                ]);
+                const offices = await officesRes.json();
+                const supporters = await supportersRes.json();
+                const clients = await clientsRes.json();
+
+                const office = offices.find(o => o.id == record.office_id);
+                const supporter = supporters.find(s => s.id == record.supporter_id);
+                const client = clients.find(c => c.id == record.client_id);
+
+                // タイトルを設定
+                const dateStr = record.support_date.replace(/-/g, '');
+                const clientName = client ? client.name : '';
+                document.title = `${dateStr}${clientName}`;
+
+                // 日付フォーマット
+                const dateObj = new Date(record.support_date);
+                const formattedDate = `${dateObj.getFullYear()}年${dateObj.getMonth() + 1}月${dateObj.getDate()}日（${WEEKDAYS[dateObj.getDay()]}）`;
+
+                // 時間フォーマット（秒を除去）
+                const startTime = record.start_time.substring(0, 5);
+                const endTime = record.end_time.substring(0, 5);
+
+                // HTMLを生成
+                document.getElementById('content').innerHTML = `
+                    <div class="print-header">
+                        <div class="print-title">${client ? client.municipality : ''}移動支援サービス実施記録票</div>
+                        <div class="print-office">${office ? office.name : ''}</div>
+                    </div>
+                    
+                    <table class="print-table">
+                        <tr>
+                            <th style="width: 90px;">利用者名</th>
+                            <td colspan="3">${client ? client.name : ''}</td>
+                            <th style="width: 70px;">利用者印</th>
+                            <th style="width: 100px;">サービス提供<br>責任者</th>
+                        </tr>
+                        <tr>
+                            <th>支援者氏名</th>
+                            <td colspan="3">${supporter ? supporter.name : ''}</td>
+                            <td></td>
+                            <td style="text-align: center;"></td>
+                        </tr>
+                    </table>
+                    
+                    <table class="print-table">
+                        <tr>
+                            <th rowspan="2" style="width: 50px;">日付</th>
+                            <td rowspan="2" style="width: 140px; text-align: center;">${formattedDate}</td>
+                            <th style="width: 70px;">開始時間</th>
+                            <td style="width: 80px; text-align: center;">${startTime}</td>
+                            <th style="width: 70px;">開始場所</th>
+                            <td>${record.start_location}</td>
+                        </tr>
+                        <tr>
+                            <th>終了時間</th>
+                            <td style="text-align: center;">${endTime}</td>
+                            <th>終了場所</th>
+                            <td>${record.end_location}</td>
+                        </tr>
+                    </table>
+                    
+                    <table class="print-table">
+                        <tr>
+                            <th style="width: 90px;">行き先等</th>
+                            <td>${record.destination}</td>
+                        </tr>
+                        <tr>
+                            <th style="vertical-align: top;">支援内容</th>
+                            <td style="min-height: 60px; white-space: pre-wrap;">${record.support_content || ''}</td>
+                        </tr>
+                    </table>
+                    
+                    <div class="remarks-section">
+                        <div class="remarks-header">備考（利用者の状況や本日のご様子等）<br>連絡事項・申し送り</div>
+                        <div class="remarks-box"></div>
+                    </div>
+                `;
+
+            } catch (error) {
+                document.getElementById('content').innerHTML = `<div class="loading">エラー: ${error.message}</div>`;
+            }
+        }
+
+        loadRecord();
+    </script>
+</body>
+</html>

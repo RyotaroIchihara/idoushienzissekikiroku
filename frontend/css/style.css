@@ -1,0 +1,61 @@
+/* カスタムスタイル */
+
+/* ナビゲーションのアクティブ状態 */
+.nav-link.active {
+    background-color: rgb(37, 99, 235);
+    color: white;
+}
+
+/* テーブルのホバー効果 */
+.data-table tbody tr:hover {
+    background-color: rgb(243, 244, 246);
+}
+
+/* モバイル用のテーブルスクロール */
+.table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* フォーム入力のフォーカス */
+input:focus, select:focus, textarea:focus {
+    outline: none;
+    ring: 2px;
+    ring-color: rgb(59, 130, 246);
+}
+
+/* ボタンのホバー効果 */
+.btn-primary {
+    transition: background-color 0.2s;
+}
+
+.btn-primary:hover {
+    background-color: rgb(29, 78, 216);
+}
+
+/* カードのシャドウ */
+.card {
+    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+
+/* モバイルナビゲーション */
+@media (max-width: 768px) {
+    .mobile-menu {
+        display: none;
+    }
+    
+    .mobile-menu.open {
+        display: block;
+    }
+}
+
+/* 印刷用スタイル */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    
+    .print-only {
+        display: block !important;
+    }
+}

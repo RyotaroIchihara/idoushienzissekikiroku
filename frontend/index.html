@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>障害福祉サービス実績記録管理システム</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- ヘッダー -->
+    <header class="bg-blue-600 text-white shadow-lg">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <a href="/" class="text-xl font-bold">実績記録管理</a>
+                <!-- モバイルメニューボタン -->
+                <button id="menuButton" class="md:hidden p-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+                <!-- デスクトップナビゲーション -->
+                <nav class="hidden md:flex space-x-4">
+                    <a href="/" class="nav-link px-3 py-2 rounded hover:bg-blue-700 active">ホーム</a>
+                    <a href="/static/records/list.html" class="nav-link px-3 py-2 rounded hover:bg-blue-700">支援記録</a>
+                    <a href="/static/reports/monthly.html" class="nav-link px-3 py-2 rounded hover:bg-blue-700">月次報告書</a>
+                    <a href="/static/masters/offices.html" class="nav-link px-3 py-2 rounded hover:bg-blue-700">マスタ管理</a>
+                </nav>
+            </div>
+            <!-- モバイルナビゲーション -->
+            <nav id="mobileMenu" class="mobile-menu md:hidden pb-4">
+                <a href="/" class="block px-3 py-2 rounded hover:bg-blue-700 bg-blue-700">ホーム</a>
+                <a href="/static/records/list.html" class="block px-3 py-2 rounded hover:bg-blue-700">支援記録</a>
+                <a href="/static/reports/monthly.html" class="block px-3 py-2 rounded hover:bg-blue-700">月次報告書</a>
+                <a href="/static/masters/offices.html" class="block px-3 py-2 rounded hover:bg-blue-700">マスタ管理</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="container mx-auto px-4 py-8">
+        <h1 class="text-2xl font-bold text-gray-800 mb-8">ダッシュボード</h1>
+
+        <!-- クイックアクション -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <a href="/static/records/form.html" class="card bg-white p-6 rounded-lg hover:shadow-md transition-shadow">
+                <div class="flex items-center">
+                    <div class="bg-blue-100 p-3 rounded-full">
+                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <h3 class="font-semibold text-gray-800">新規記録</h3>
+                        <p class="text-sm text-gray-600">支援記録を登録</p>
+                    </div>
+                </div>
+            </a>
+
+            <a href="/static/records/list.html" class="card bg-white p-6 rounded-lg hover:shadow-md transition-shadow">
+                <div class="flex items-center">
+                    <div class="bg-green-100 p-3 rounded-full">
+                        <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <h3 class="font-semibold text-gray-800">記録一覧</h3>
+                        <p class="text-sm text-gray-600">支援記録を確認</p>
+                    </div>
+                </div>
+            </a>
+
+            <a href="/static/reports/monthly.html" class="card bg-white p-6 rounded-lg hover:shadow-md transition-shadow">
+                <div class="flex items-center">
+                    <div class="bg-purple-100 p-3 rounded-full">
+                        <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <h3 class="font-semibold text-gray-800">月次報告書</h3>
+                        <p class="text-sm text-gray-600">実績を集計</p>
+                    </div>
+                </div>
+            </a>
+
+            <a href="/static/masters/offices.html" class="card bg-white p-6 rounded-lg hover:shadow-md transition-shadow">
+                <div class="flex items-center">
+                    <div class="bg-orange-100 p-3 rounded-full">
+                        <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <h3 class="font-semibold text-gray-800">マスタ管理</h3>
+                        <p class="text-sm text-gray-600">基本情報を設定</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <!-- 最近の記録 -->
+        <div class="card bg-white rounded-lg p-6">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">最近の支援記録</h2>
+            <div id="recentRecords" class="table-container">
+                <div class="flex justify-center items-center py-8">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                    <span class="ml-2 text-gray-600">読み込み中...</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- フッター -->
+    <footer class="bg-gray-800 text-white py-4 mt-8">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-sm">障害福祉サービス実績記録管理システム</p>
+        </div>
+    </footer>
+
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/utils.js"></script>
+    <script>
+        // モバイルメニューの開閉
+        document.getElementById('menuButton').addEventListener('click', function() {
+            document.getElementById('mobileMenu').classList.toggle('open');
+        });
+
+        // 最近の記録を読み込む
+        async function loadRecentRecords() {
+            const container = document.getElementById('recentRecords');
+            try {
+                const data = await api.get('/support-records', { limit: 10 });
+                
+                if (data.items.length === 0) {
+                    container.innerHTML = '<p class="text-gray-500 text-center py-4">支援記録がありません</p>';
+                    return;
+                }
+
+                const table = `
+                    <table class="data-table w-full text-sm">
+                        <thead>
+                            <tr class="bg-gray-50 text-left">
+                                <th class="px-4 py-2">支援日</th>
+                                <th class="px-4 py-2">支援者</th>
+                                <th class="px-4 py-2">利用者</th>
+                                <th class="px-4 py-2 hidden sm:table-cell">行き先</th>
+                                <th class="px-4 py-2">時間</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.items.map(record => `
+                                <tr class="border-t cursor-pointer hover:bg-gray-50" onclick="location.href='/static/records/form.html?id=${record.id}'">
+                                    <td class="px-4 py-2">${record.support_date}</td>
+                                    <td class="px-4 py-2">${utils.escapeHtml(record.supporter_name || '')}</td>
+                                    <td class="px-4 py-2">${utils.escapeHtml(record.client_name || '')}</td>
+                                    <td class="px-4 py-2 hidden sm:table-cell">${utils.escapeHtml(record.destination)}</td>
+                                    <td class="px-4 py-2">${utils.formatDuration(record.support_duration_minutes)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+                container.innerHTML = table;
+            } catch (error) {
+                utils.showError(container, error.message);
+            }
+        }
+
+        // ページ読み込み時に実行
+        document.addEventListener('DOMContentLoaded', loadRecentRecords);
+    </script>
+</body>
+</html>

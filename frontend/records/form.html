@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>支援記録入力 - 実績記録管理システム</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        @media print {
+            @page {
+                size: A4;
+                margin: 10mm;
+            }
+            body {
+                background: white !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                font-size: 11pt;
+            }
+            header, .no-print, #inputForm {
+                display: none !important;
+            }
+            main {
+                padding: 0 !important;
+            }
+            #printSection {
+                display: block !important;
+            }
+        }
+        #printSection {
+            display: none;
+        }
+        .print-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 8px;
+        }
+        .print-table th, .print-table td {
+            border: 1px solid #000;
+            padding: 6px 8px;
+            text-align: left;
+            vertical-align: middle;
+        }
+        .print-table th {
+            background-color: #f5f5f5;
+            font-weight: normal;
+            white-space: nowrap;
+        }
+        .print-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+        .print-title {
+            font-size: 16pt;
+            font-weight: bold;
+        }
+        .print-office {
+            font-size: 11pt;
+        }
+        .remarks-section {
+            margin-top: 16px;
+        }
+        .remarks-header {
+            color: #000;
+            font-size: 10pt;
+            margin-bottom: 4px;
+        }
+        .remarks-box {
+            border: 1px solid #000;
+            min-height: 80px;
+            padding: 8px;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <header class="bg-blue-600 text-white shadow-lg">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <a href="/" class="text-xl font-bold">実績記録管理</a>
+                <button id="menuButton" class="md:hidden p-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+                <nav class="hidden md:flex space-x-4">
+                    <a href="/" class="nav-link px-3 py-2 rounded hover:bg-blue-700">ホーム</a>
+                    <a href="/static/records/list.html" class="nav-link px-3 py-2 rounded hover:bg-blue-700 active">支援記録</a>
+                    <a href="/static/reports/monthly.html" class="nav-link px-3 py-2 rounded hover:bg-blue-700">月次報告書</a>
+                    <a href="/static/masters/offices.html" class="nav-link px-3 py-2 rounded hover:bg-blue-700">マスタ管理</a>
+                </nav>
+            </div>
+            <nav id="mobileMenu" class="mobile-menu md:hidden pb-4">
+                <a href="/" class="block px-3 py-2 rounded hover:bg-blue-700">ホーム</a>
+                <a href="/static/records/list.html" class="block px-3 py-2 rounded hover:bg-blue-700 bg-blue-700">支援記録</a>
+                <a href="/static/reports/monthly.html" class="block px-3 py-2 rounded hover:bg-blue-700">月次報告書</a>
+                <a href="/static/masters/offices.html" class="block px-3 py-2 rounded hover:bg-blue-700">マスタ管理</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <div class="flex items-center gap-4 mb-6 no-print">
+            <a href="/static/records/list.html" class="text-blue-600 hover:text-blue-800">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                </svg>
+            </a>
+            <h1 id="pageTitle" class="text-2xl font-bold text-gray-800">支援記録登録</h1>
+        </div>
+
+        <!-- 印刷専用セクション -->
+        <div id="printSection">
+            <div class="print-header">
+                <div class="print-title"><span id="printMunicipality"></span>移動支援サービス実施記録票</div>
+                <div class="print-office" id="printOfficeName"></div>
+            </div>
+            
+            <!-- 基本情報テーブル -->
+            <table class="print-table">
+                <tr>
+                    <th style="width: 90px;">利用者名</th>
+                    <td id="printClientName" colspan="3"></td>
+                    <th style="width: 70px;">利用者印</th>
+                    <th style="width: 100px;">サービス提供<br>責任者</th>
+                </tr>
+                <tr>
+                    <th>支援者氏名</th>
+                    <td id="printSupporterName" colspan="3"></td>
+                    <td></td>
+                    <td id="printResponsiblePerson" style="text-align: center;"></td>
+                </tr>
+            </table>
+            
+            <!-- 日時・場所テーブル -->
+            <table class="print-table">
+                <tr>
+                    <th rowspan="2" style="width: 50px;">日付</th>
+                    <td rowspan="2" id="printSupportDate" style="width: 140px; text-align: center;"></td>
+                    <th style="width: 70px;">開始時間</th>
+                    <td id="printStartTime" style="width: 80px; text-align: center;"></td>
+                    <th style="width: 70px;">開始場所</th>
+                    <td id="printStartLocation"></td>
+                </tr>
+                <tr>
+                    <th>終了時間</th>
+                    <td id="printEndTime" style="text-align: center;"></td>
+                    <th>終了場所</th>
+                    <td id="printEndLocation"></td>
+                </tr>
+            </table>
+            
+            <!-- 行き先・支援内容テーブル -->
+            <table class="print-table">
+                <tr>
+                    <th style="width: 90px;">行き先等</th>
+                    <td id="printDestination"></td>
+                </tr>
+                <tr>
+                    <th style="vertical-align: top;">支援内容</th>
+                    <td id="printSupportContent" style="min-height: 60px; white-space: pre-wrap;"></td>
+                </tr>
+            </table>
+            
+            <!-- 備考欄 -->
+            <div class="remarks-section">
+                <div class="remarks-header">備考（利用者の状況や本日のご様子等）<br>連絡事項・申し送り</div>
+                <div class="remarks-box"></div>
+            </div>
+        </div>
+
+        <div id="inputForm" class="card bg-white rounded-lg p-6">
+            <form id="recordForm" class="space-y-6">
+                <input type="hidden" id="recordId">
+
+                <!-- 基本情報 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">事業所 <span class="text-red-500">*</span></label>
+                        <select id="office_id" name="office_id" required
+                            class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+                            <option value="">選択してください</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">支援者 <span class="text-red-500">*</span></label>
+                        <select id="supporter_id" name="supporter_id" required
+                            class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+                            <option value="">選択してください</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">利用者 <span class="text-red-500">*</span></label>
+                    <select id="client_id" name="client_id" required
+                        class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+                        <option value="">選択してください</option>
+                    </select>
+                </div>
+
+                <!-- 日時 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">支援日 <span class="text-red-500">*</span></label>
+                        <input type="date" id="support_date" name="support_date" required
+                            class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">開始時刻 <span class="text-red-500">*</span></label>
+                        <input type="time" id="start_time" name="start_time" required
+                            class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">終了時刻 <span class="text-red-500">*</span></label>
+                        <input type="time" id="end_time" name="end_time" required
+                            class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <!-- 場所 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">支援開始場所 <span class="text-red-500">*</span></label>
+                        <input type="text" id="start_location" name="start_location" required
+                            class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500"
+                            placeholder="例: 自宅">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">支援終了場所 <span class="text-red-500">*</span></label>
+                        <input type="text" id="end_location" name="end_location" required
+                            class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500"
+                            placeholder="例: 自宅">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">行き先 <span class="text-red-500">*</span></label>
+                    <input type="text" id="destination" name="destination" required
+                        class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500"
+                        placeholder="例: イオンモール">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">支援内容</label>
+                    <textarea id="support_content" name="support_content" rows="4"
+                        class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500"
+                        placeholder="支援の詳細を記入してください"></textarea>
+                </div>
+
+                <!-- ボタン -->
+                <div class="flex flex-col sm:flex-row justify-between gap-4 pt-4 border-t no-print">
+                    <div id="exportButtons" class="hidden flex flex-wrap gap-2">
+                        <button type="button" onclick="exportRecord()" class="px-4 py-2 border border-green-600 text-green-600 rounded hover:bg-green-50">
+                            Excelダウンロード
+                        </button>
+                        <button type="button" onclick="showPdfView()" class="px-4 py-2 border border-purple-600 text-purple-600 rounded hover:bg-purple-50">
+                            PDF表示
+                        </button>
+                    </div>
+                    <div class="flex gap-2 sm:ml-auto">
+                        <a href="/static/records/list.html" class="px-4 py-2 border rounded hover:bg-gray-100 text-center">キャンセル</a>
+                        <button type="submit" class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">保存</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/utils.js"></script>
+    <script>
+        let allOffices = [];
+        let allSupporters = [];
+        let allClients = [];
+        let editMode = false;
+        let recordId = null;
+        let currentClientName = '';
+        let currentClientMunicipality = '';
+        let currentSupportDate = '';
+
+        document.getElementById('menuButton').addEventListener('click', function() {
+            document.getElementById('mobileMenu').classList.toggle('open');
+        });
+
+        async function loadMasterData() {
+            const [offices, supporters, clients] = await Promise.all([
+                api.get('/offices'),
+                api.get('/supporters'),
+                api.get('/clients')
+            ]);
+            
+            allOffices = offices;
+            allSupporters = supporters;
+            allClients = clients;
+            
+            utils.populateSelect(document.getElementById('office_id'), offices, 'id', 'name');
+            utils.populateSelect(document.getElementById('supporter_id'), supporters, 'id', 'name');
+            utils.populateSelect(document.getElementById('client_id'), clients, 'id', 'name');
+        }
+
+        // 事業所選択時に支援者を絞り込み
+        document.getElementById('office_id').addEventListener('change', function() {
+            const officeId = this.value;
+            const supporterSelect = document.getElementById('supporter_id');
+            const currentValue = supporterSelect.value;
+            
+            if (officeId) {
+                const filtered = allSupporters.filter(s => s.office_id == officeId);
+                utils.populateSelect(supporterSelect, filtered, 'id', 'name');
+            } else {
+                utils.populateSelect(supporterSelect, allSupporters, 'id', 'name');
+            }
+            
+            // 以前の値を復元（可能な場合）
+            if (currentValue) {
+                supporterSelect.value = currentValue;
+            }
+        });
+
+        async function loadRecord(id) {
+            try {
+                const record = await api.get(`/support-records/${id}`);
+                
+                document.getElementById('recordId').value = record.id;
+                document.getElementById('office_id').value = record.office_id;
+                
+                // 事業所変更イベントを発火して支援者リストを更新
+                document.getElementById('office_id').dispatchEvent(new Event('change'));
+                
+                document.getElementById('supporter_id').value = record.supporter_id;
+                document.getElementById('client_id').value = record.client_id;
+                document.getElementById('support_date').value = record.support_date;
+                document.getElementById('start_time').value = record.start_time;
+                document.getElementById('end_time').value = record.end_time;
+                document.getElementById('start_location').value = record.start_location;
+                document.getElementById('end_location').value = record.end_location;
+                document.getElementById('destination').value = record.destination;
+                document.getElementById('support_content').value = record.support_content || '';
+                
+                // 印刷用にデータを設定
+                currentSupportDate = record.support_date;
+                
+                // 事業所名
+                const office = allOffices.find(o => o.id == record.office_id);
+                if (office) {
+                    document.getElementById('printOfficeName').textContent = office.name;
+                }
+                
+                // 支援者名
+                const supporter = allSupporters.find(s => s.id == record.supporter_id);
+                if (supporter) {
+                    document.getElementById('printSupporterName').textContent = supporter.name;
+                }
+                
+                // 利用者情報
+                const client = allClients.find(c => c.id == record.client_id);
+                if (client) {
+                    currentClientName = client.name;
+                    currentClientMunicipality = client.municipality || '';
+                    document.getElementById('printMunicipality').textContent = currentClientMunicipality;
+                    document.getElementById('printClientName').textContent = client.name;
+                }
+                
+                // 日時・場所
+                const dateObj = new Date(record.support_date);
+                const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+                const formattedDate = `${dateObj.getFullYear()}年${dateObj.getMonth() + 1}月${dateObj.getDate()}日（${weekdays[dateObj.getDay()]}）`;
+                document.getElementById('printSupportDate').textContent = formattedDate;
+                // 時間はHH:MM形式で表示（秒を除去）
+                document.getElementById('printStartTime').textContent = record.start_time.substring(0, 5);
+                document.getElementById('printEndTime').textContent = record.end_time.substring(0, 5);
+                document.getElementById('printStartLocation').textContent = record.start_location;
+                document.getElementById('printEndLocation').textContent = record.end_location;
+                document.getElementById('printDestination').textContent = record.destination;
+                document.getElementById('printSupportContent').textContent = record.support_content || '';
+                
+                document.getElementById('pageTitle').textContent = '支援記録編集';
+                document.getElementById('exportButtons').classList.remove('hidden');
+                
+                editMode = true;
+                recordId = id;
+            } catch (error) {
+                alert(error.message);
+                location.href = '/static/records/list.html';
+            }
+        }
+
+        async function exportRecord() {
+            if (!recordId) return;
+            
+            try {
+                // ファイル名を{支援日}{利用者氏名}.xlsx形式にする
+                const dateStr = currentSupportDate.replace(/-/g, '');
+                const filename = `${dateStr}${currentClientName}.xlsx`;
+                await api.download(
+                    `/reports/record/${recordId}/export`,
+                    {},
+                    filename
+                );
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+
+        function showPdfView() {
+            // 印刷用ページを新しいタブで開く
+            window.open(`/static/records/print.html?id=${recordId}`, '_blank');
+        }
+
+        document.getElementById('recordForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                office_id: parseInt(document.getElementById('office_id').value),
+                supporter_id: parseInt(document.getElementById('supporter_id').value),
+                client_id: parseInt(document.getElementById('client_id').value),
+                support_date: document.getElementById('support_date').value,
+                start_time: document.getElementById('start_time').value,
+                end_time: document.getElementById('end_time').value,
+                start_location: document.getElementById('start_location').value,
+                end_location: document.getElementById('end_location').value,
+                destination: document.getElementById('destination').value,
+                support_content: document.getElementById('support_content').value || null,
+            };
+            
+            try {
+                if (editMode && recordId) {
+                    await api.put(`/support-records/${recordId}`, data);
+                    utils.showSuccess('更新しました');
+                } else {
+                    await api.post('/support-records', data);
+                    utils.showSuccess('登録しました');
+                }
+                
+                setTimeout(() => {
+                    location.href = '/static/records/list.html';
+                }, 1000);
+            } catch (error) {
+                alert(error.message);
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadMasterData();
+            
+            // 編集モードの場合
+            const params = utils.getQueryParams();
+            if (params.id) {
+                loadRecord(params.id);
+            } else {
+                // 新規登録: 今日の日付をセット
+                document.getElementById('support_date').value = utils.getTodayString();
+                
+                // 直近のレコードから事業所と支援者をデフォルト設定
+                try {
+                    const recentData = await api.get('/support-records', { limit: 1 });
+                    if (recentData.items && recentData.items.length > 0) {
+                        const lastRecord = recentData.items[0];
+                        
+                        // 事業所をセット
+                        if (lastRecord.office_id) {
+                            document.getElementById('office_id').value = lastRecord.office_id;
+                            // 事業所変更イベントを発火して支援者リストを絞り込み
+                            document.getElementById('office_id').dispatchEvent(new Event('change'));
+                        }
+                        
+                        // 支援者をセット
+                        if (lastRecord.supporter_id) {
+                            document.getElementById('supporter_id').value = lastRecord.supporter_id;
+                        }
+                    }
+                } catch (e) {
+                    // 直近レコードがない場合は無視
+                }
+            }
+        });
+    </script>
+</body>
+</html>

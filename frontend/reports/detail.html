@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>サービス実施記録表 - 実績記録管理システム</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        @media print {
+            body { background: white; }
+            .card { box-shadow: none; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <header class="bg-blue-600 text-white shadow-lg no-print">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <a href="/" class="text-xl font-bold">実績記録管理</a>
+                <button id="menuButton" class="md:hidden p-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+                <nav class="hidden md:flex space-x-4">
+                    <a href="/" class="nav-link px-3 py-2 rounded hover:bg-blue-700">ホーム</a>
+                    <a href="/static/records/list.html" class="nav-link px-3 py-2 rounded hover:bg-blue-700">支援記録</a>
+                    <a href="/static/reports/monthly.html" class="nav-link px-3 py-2 rounded hover:bg-blue-700 active">月次報告書</a>
+                    <a href="/static/masters/offices.html" class="nav-link px-3 py-2 rounded hover:bg-blue-700">マスタ管理</a>
+                </nav>
+            </div>
+            <nav id="mobileMenu" class="mobile-menu md:hidden pb-4">
+                <a href="/" class="block px-3 py-2 rounded hover:bg-blue-700">ホーム</a>
+                <a href="/static/records/list.html" class="block px-3 py-2 rounded hover:bg-blue-700">支援記録</a>
+                <a href="/static/reports/monthly.html" class="block px-3 py-2 rounded hover:bg-blue-700 bg-blue-700">月次報告書</a>
+                <a href="/static/masters/offices.html" class="block px-3 py-2 rounded hover:bg-blue-700">マスタ管理</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 no-print">
+            <div class="flex items-center gap-4">
+                <button onclick="history.back()" class="text-blue-600 hover:text-blue-800">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                </button>
+                <h1 class="text-2xl font-bold text-gray-800">サービス実施記録表</h1>
+            </div>
+            <div class="flex gap-2">
+                <button id="exportButton" class="border border-green-600 text-green-600 px-4 py-2 rounded hover:bg-green-50">
+                    Excel出力
+                </button>
+                <button onclick="window.print()" class="border px-4 py-2 rounded hover:bg-gray-100">
+                    印刷
+                </button>
+                <a id="editLink" href="#" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                    編集
+                </a>
+            </div>
+        </div>
+
+        <!-- 記録表示 -->
+        <div id="recordContainer" class="card bg-white rounded-lg p-6">
+            <div class="flex justify-center items-center py-8">
+                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/utils.js"></script>
+    <script>
+        let recordId = null;
+
+        document.getElementById('menuButton').addEventListener('click', function() {
+            document.getElementById('mobileMenu').classList.toggle('open');
+        });
+
+        async function loadRecord(id) {
+            const container = document.getElementById('recordContainer');
+            
+            try {
+                const record = await api.get(`/support-records/${id}`);
+                recordId = id;
+                
+                document.getElementById('editLink').href = `/static/records/form.html?id=${id}`;
+                
+                const formatDuration = (minutes) => {
+                    const hours = Math.floor(minutes / 60);
+                    const mins = minutes % 60;
+                    return `${hours}時間${mins}分`;
+                };
+
+                container.innerHTML = `
+                    <div class="max-w-2xl mx-auto">
+                        <h2 class="text-xl font-bold text-center mb-6 pb-4 border-b-2 border-gray-800">サービス実施記録表</h2>
+                        
+                        <table class="w-full border-collapse">
+                            <tbody>
+                                <tr>
+                                    <th class="border px-4 py-3 bg-gray-100 text-left w-1/3">事業所名</th>
+                                    <td class="border px-4 py-3">${utils.escapeHtml(record.office_name || '')}</td>
+                                </tr>
+                                <tr>
+                                    <th class="border px-4 py-3 bg-gray-100 text-left">支援者氏名</th>
+                                    <td class="border px-4 py-3">${utils.escapeHtml(record.supporter_name || '')}</td>
+                                </tr>
+                                <tr>
+                                    <th class="border px-4 py-3 bg-gray-100 text-left">利用者氏名</th>
+                                    <td class="border px-4 py-3">${utils.escapeHtml(record.client_name || '')}</td>
+                                </tr>
+                                <tr>
+                                    <th class="border px-4 py-3 bg-gray-100 text-left">利用者居住市区町村名</th>
+                                    <td class="border px-4 py-3">${utils.escapeHtml(record.client_municipality || '')}</td>
+                                </tr>
+                                <tr>
+                                    <th class="border px-4 py-3 bg-gray-100 text-left">支援日</th>
+                                    <td class="border px-4 py-3">${utils.formatDateJapanese(record.support_date)}</td>
+                                </tr>
+                                <tr>
+                                    <th class="border px-4 py-3 bg-gray-100 text-left">支援開始時刻</th>
+                                    <td class="border px-4 py-3">${utils.formatTime(record.start_time)}</td>
+                                </tr>
+                                <tr>
+                                    <th class="border px-4 py-3 bg-gray-100 text-left">支援終了時刻</th>
+                                    <td class="border px-4 py-3">${utils.formatTime(record.end_time)}</td>
+                                </tr>
+                                <tr>
+                                    <th class="border px-4 py-3 bg-gray-100 text-left">支援時間</th>
+                                    <td class="border px-4 py-3 font-semibold">${formatDuration(record.support_duration_minutes)}</td>
+                                </tr>
+                                <tr>
+                                    <th class="border px-4 py-3 bg-gray-100 text-left">支援開始場所</th>
+                                    <td class="border px-4 py-3">${utils.escapeHtml(record.start_location)}</td>
+                                </tr>
+                                <tr>
+                                    <th class="border px-4 py-3 bg-gray-100 text-left">支援終了場所</th>
+                                    <td class="border px-4 py-3">${utils.escapeHtml(record.end_location)}</td>
+                                </tr>
+                                <tr>
+                                    <th class="border px-4 py-3 bg-gray-100 text-left">行き先</th>
+                                    <td class="border px-4 py-3">${utils.escapeHtml(record.destination)}</td>
+                                </tr>
+                                <tr>
+                                    <th class="border px-4 py-3 bg-gray-100 text-left align-top">支援内容</th>
+                                    <td class="border px-4 py-3 whitespace-pre-wrap min-h-[100px]">${utils.escapeHtml(record.support_content || '（記載なし）')}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        
+                        <div class="mt-6 text-sm text-gray-500 text-right no-print">
+                            登録日時: ${new Date(record.created_at).toLocaleString('ja-JP')}<br>
+                            更新日時: ${new Date(record.updated_at).toLocaleString('ja-JP')}
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                container.innerHTML = `
+                    <div class="text-center py-8">
+                        <p class="text-red-600 mb-4">${utils.escapeHtml(error.message)}</p>
+                        <a href="/static/records/list.html" class="text-blue-600 hover:underline">支援記録一覧に戻る</a>
+                    </div>
+                `;
+            }
+        }
+
+        async function exportRecord() {
+            if (!recordId) return;
+            
+            try {
+                await api.download(
+                    `/reports/record/${recordId}/export`,
+                    {},
+                    `service_record_${recordId}.xlsx`
+                );
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+
+        document.getElementById('exportButton').addEventListener('click', exportRecord);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = utils.getQueryParams();
+            if (params.id) {
+                loadRecord(params.id);
+            } else {
+                document.getElementById('recordContainer').innerHTML = `
+                    <div class="text-center py-8">
+                        <p class="text-gray-500 mb-4">記録IDが指定されていません</p>
+                        <a href="/static/records/list.html" class="text-blue-600 hover:underline">支援記録一覧に戻る</a>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>

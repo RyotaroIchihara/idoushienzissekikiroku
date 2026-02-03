@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>利用者管理 - 実績記録管理システム</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <header class="bg-blue-600 text-white shadow-lg">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <a href="/" class="text-xl font-bold">実績記録管理</a>
+                <button id="menuButton" class="md:hidden p-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+                <nav class="hidden md:flex space-x-4">
+                    <a href="/" class="nav-link px-3 py-2 rounded hover:bg-blue-700">ホーム</a>
+                    <a href="/static/records/list.html" class="nav-link px-3 py-2 rounded hover:bg-blue-700">支援記録</a>
+                    <a href="/static/reports/monthly.html" class="nav-link px-3 py-2 rounded hover:bg-blue-700">月次報告書</a>
+                    <a href="/static/masters/offices.html" class="nav-link px-3 py-2 rounded hover:bg-blue-700 active">マスタ管理</a>
+                </nav>
+            </div>
+            <nav id="mobileMenu" class="mobile-menu md:hidden pb-4">
+                <a href="/" class="block px-3 py-2 rounded hover:bg-blue-700">ホーム</a>
+                <a href="/static/records/list.html" class="block px-3 py-2 rounded hover:bg-blue-700">支援記録</a>
+                <a href="/static/reports/monthly.html" class="block px-3 py-2 rounded hover:bg-blue-700">月次報告書</a>
+                <a href="/static/masters/offices.html" class="block px-3 py-2 rounded hover:bg-blue-700 bg-blue-700">マスタ管理</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <div class="flex flex-wrap gap-2 mb-6">
+            <a href="/static/masters/offices.html" class="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300">事業所</a>
+            <a href="/static/masters/supporters.html" class="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300">支援者</a>
+            <a href="/static/masters/clients.html" class="px-4 py-2 bg-blue-600 text-white rounded">利用者</a>
+        </div>
+
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-2xl font-bold text-gray-800">利用者管理</h1>
+            <button id="addButton" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                + 新規登録
+            </button>
+        </div>
+
+        <div class="card bg-white rounded-lg p-6">
+            <div id="dataList" class="table-container">
+                <div class="flex justify-center items-center py-8">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div class="bg-white rounded-lg w-full max-w-md">
+                <div class="flex justify-between items-center p-4 border-b">
+                    <h2 id="modalTitle" class="text-lg font-semibold">利用者登録</h2>
+                    <button id="closeModal" class="text-gray-500 hover:text-gray-700">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <form id="dataForm" class="p-4">
+                    <input type="hidden" id="editId" name="id">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">利用者氏名 <span class="text-red-500">*</span></label>
+                        <input type="text" id="name" name="name" required
+                            class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">居住市区町村名 <span class="text-red-500">*</span></label>
+                        <input type="text" id="municipality" name="municipality" required
+                            class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500"
+                            placeholder="例: 横浜市中区">
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" id="cancelButton" class="px-4 py-2 border rounded hover:bg-gray-100">キャンセル</button>
+                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/utils.js"></script>
+    <script>
+        let editMode = false;
+
+        document.getElementById('menuButton').addEventListener('click', function() {
+            document.getElementById('mobileMenu').classList.toggle('open');
+        });
+
+        async function loadData() {
+            const container = document.getElementById('dataList');
+            try {
+                const items = await api.get('/clients');
+                
+                if (items.length === 0) {
+                    container.innerHTML = '<p class="text-gray-500 text-center py-4">データがありません</p>';
+                    return;
+                }
+
+                container.innerHTML = `
+                    <table class="data-table w-full text-sm">
+                        <thead>
+                            <tr class="bg-gray-50 text-left">
+                                <th class="px-4 py-2">ID</th>
+                                <th class="px-4 py-2">利用者氏名</th>
+                                <th class="px-4 py-2">居住市区町村</th>
+                                <th class="px-4 py-2 text-right">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${items.map(item => `
+                                <tr class="border-t">
+                                    <td class="px-4 py-2">${item.id}</td>
+                                    <td class="px-4 py-2">${utils.escapeHtml(item.name)}</td>
+                                    <td class="px-4 py-2">${utils.escapeHtml(item.municipality)}</td>
+                                    <td class="px-4 py-2 text-right">
+                                        <button onclick="editItem(${JSON.stringify(item).replace(/"/g, '&quot;')})" class="text-blue-600 hover:text-blue-800 mr-2">編集</button>
+                                        <button onclick="deleteItem(${item.id})" class="text-red-600 hover:text-red-800">削除</button>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } catch (error) {
+                utils.showError(container, error.message);
+            }
+        }
+
+        function showModal(title = '利用者登録') {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function hideModal() {
+            document.getElementById('modal').classList.add('hidden');
+            document.getElementById('dataForm').reset();
+            document.getElementById('editId').value = '';
+            editMode = false;
+        }
+
+        function editItem(item) {
+            editMode = true;
+            document.getElementById('editId').value = item.id;
+            document.getElementById('name').value = item.name;
+            document.getElementById('municipality').value = item.municipality;
+            showModal('利用者編集');
+        }
+
+        async function deleteItem(id) {
+            if (!utils.confirmDialog('削除してもよろしいですか？')) return;
+            
+            try {
+                await api.delete(`/clients/${id}`);
+                utils.showSuccess('削除しました');
+                loadData();
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+
+        document.getElementById('addButton').addEventListener('click', () => showModal());
+        document.getElementById('closeModal').addEventListener('click', hideModal);
+        document.getElementById('cancelButton').addEventListener('click', hideModal);
+
+        document.getElementById('dataForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('name').value,
+                municipality: document.getElementById('municipality').value
+            };
+            const id = document.getElementById('editId').value;
+            
+            try {
+                if (editMode && id) {
+                    await api.put(`/clients/${id}`, data);
+                    utils.showSuccess('更新しました');
+                } else {
+                    await api.post('/clients', data);
+                    utils.showSuccess('登録しました');
+                }
+                hideModal();
+                loadData();
+            } catch (error) {
+                alert(error.message);
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', loadData);
+    </script>
+</body>
+</html>
